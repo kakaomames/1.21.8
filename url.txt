@@ -1,1 +1,1 @@
-https://piston-data.mojang.com/v1/objects/5f78ded28a03ecc11432f2f2abf890946778b27d/client.jar
+https://piston-data.mojang.com/v1/objects/b8967e09e2fa0ef9919b7affbaced5fb2598c2a8/client.jar
