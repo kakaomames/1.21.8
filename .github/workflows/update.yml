@@ -73,8 +73,8 @@ jobs:
           XVFB_PID=$!
           sleep 2
 
-          echo "[BRIDGE] webrtc_bridge.py 起動開始 (127.0.0.1:8080)"
-          DISPLAY="${DISP}" python3 webrtc_bridge.py --host 127.0.0.1 --port 8080 --display "${DISP}" > "${BRIDGE_LOG}" 2>&1 &
+          echo "[BRIDGE] MCJE.py 起動開始 (127.0.0.1:8080)"
+          DISPLAY="${DISP}" python3 MCJE.py --host 127.0.0.1 --port 8080 --display "${DISP}" > "${BRIDGE_LOG}" 2>&1 &
           BRIDGE_PID=$!
 
           for _ in $(seq 1 20); do
