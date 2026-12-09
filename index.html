@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Gemini programming隊 WebRTC Remote Screen & Keyboard Input Client (Tablet / PC)" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta property="og:title" content="MCJE WebRTC Viewer (Tablet / PC)" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://kakaomames.github.io/rei/logo.png" />
+  <link rel="icon" href="https://kakaomames.github.io/rei/logo.png" />
+  <title>MCJE WebRTC Viewer - Gemini programming隊</title>
+  <style>
+    :root {
+      --bg-main: #0b1020;
+      --bg-panel: #131b31;
+      --border-line: #283556;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 420px;
+    }
+
+    input[type="text"] {
+      flex: 1 1 240px;
+      min-width: 180px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-line);
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-size: 13px;
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border-line);
+      background: #1e293b;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .status-badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid var(--border-line);
+      color: var(--warn);
+    }
+
+    .status-badge.connected {
+      color: var(--ok);
+      border-color: #16a34a;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 12px;
+      padding: 12px 16px;
+    }
+
+    @media (max-width: 960px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 78vh;
+      background: #050811;
+      border: 1px solid var(--border-line);
+      border-radius: 8px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .stage-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 1枚目（奥）: GitHub Actions からの映像をそのまま反映する描画層 */
+    #videoCanvas {
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* 2枚目（手前）: タブレット/PC の操作を受け取り Action へ送る入力層 */
+    #inputCanvas {
+      z-index: 2;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #remoteVideo {
+      display: none;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-line);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .side-panel h2 {
+      margin: 0;
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    #logBox {
+      flex: 1;
+      min-height: 220px;
+      max-height: 55vh;
+      margin: 0;
+      padding: 8px;
+      border-radius: 6px;
+      background: var(--bg-main);
+      border: 1px solid var(--border-line);
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="https://kakaomames.github.io/rei/logo.png" alt="logo" />
+      <span>MCJE WebRTC Viewer</span>
+    </div>
+
+    <div class="controls">
+      <input id="signalUrlInput" type="text" placeholder="シグナリング先URL（例: https://xxxx.trycloudflare.com/offer）" />
+      <button id="connectBtn" class="primary" type="button">接続開始</button>
+      <button id="disconnectBtn" type="button" disabled>切断</button>
+      <span id="connStatus" class="status-badge">DISCONNECTED</span>
+    </div>
+  </header>
+
+  <main>
+    <div id="stageWrap" class="stage-wrap">
+      <!-- 1枚目（奥）: 映像反映専用キャンバス -->
+      <canvas id="videoCanvas" width="1280" height="720"></canvas>
+      <!-- 2枚目（手前）: キーボード・ポインタ入力受け取り＆送信層キャンバス -->
+      <canvas id="inputCanvas" width="1280" height="720" tabindex="0"></canvas>
+      <video id="remoteVideo" autoplay playsinline muted></video>
+    </div>
+
+    <aside class="side-panel">
+      <h2>入力・接続ログ（タブレット / PC・キーボード前提）</h2>
+      <p class="hint">
+        手前の入力キャンバスをクリック/タップしてフォーカスすると、有線・無線キーボード入力（keydown / keyup）とポインタ操作を DataChannel 経由で Action 側へ送信します。
+      </p>
+      <pre id="logBox"></pre>
+    </aside>
+  </main>
+
+  <script>
+    const signalUrlInput = document.getElementById("signalUrlInput");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const connStatus = document.getElementById("connStatus");
+    const videoCanvas = document.getElementById("videoCanvas");
+    const inputCanvas = document.getElementById("inputCanvas");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const logBox = document.getElementById("logBox");
+
+    const videoCtx = videoCanvas.getContext("2d");
+    const inputCtx = inputCanvas.getContext("2d");
+
+    let pc = null;
+    let inputChannel = null;
+    let drawRafId = null;
+    let lastStatusText = "";
+    let inputArmed = false;
+
+    function missionLog(tag, msg) {
+      const now = new Date().toISOString().slice(11, 19);
+      logBox.textContent += `[${now}] [${tag}] ${msg}\n`;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function setStatus(text, isConnected = false) {
+      if (text !== lastStatusText) {
+        missionLog("STATUS", `状態変化: ${lastStatusText || "INIT"} -> ${text}`);
+        lastStatusText = text;
+      }
+      connStatus.textContent = text;
+      connStatus.classList.toggle("connected", isConnected);
+    }
+
+    function drawStandbyVideo() {
+      videoCtx.fillStyle = "#090e1a";
+      videoCtx.fillRect(0, 0, videoCanvas.width, videoCanvas.height);
+      videoCtx.fillStyle = "#64748b";
+      videoCtx.font = "20px sans-serif";
+      videoCtx.textAlign = "center";
+      videoCtx.fillText("GitHub Actions からの映像ストリーム待機中...", videoCanvas.width / 2, videoCanvas.height / 2);
+      videoCtx.textAlign = "start";
+    }
+
+    function drawInputLayerCue(pointerX = null, pointerY = null) {
+      const w = inputCanvas.width;
+      const h = inputCanvas.height;
+      inputCtx.clearRect(0, 0, w, h);
+
+      // 手前入力層のフォーカス状態表示（ジョイスティック等の画面UIは非配置）
+      inputCtx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      inputCtx.fillRect(12, 12, 250, 28);
+      inputCtx.fillStyle = inputArmed ? "#22c55e" : "#94a3b8";
+      inputCtx.font = "13px monospace";
+      inputCtx.fillText(`INPUT LAYER: ${inputArmed ? "ACTIVE (KB/PTR)" : "CLICK TO FOCUS"}`, 20, 31);
+
+      if (pointerX !== null && pointerY !== null) {
+        inputCtx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+        inputCtx.lineWidth = 1.5;
+        inputCtx.beginPath();
+        inputCtx.moveTo(pointerX - 10, pointerY);
+        inputCtx.lineTo(pointerX + 10, pointerY);
+        inputCtx.moveTo(pointerX, pointerY - 10);
+        inputCtx.lineTo(pointerX, pointerY + 10);
+        inputCtx.stroke();
+      }
+    }
+
+    function startVideoRenderLoop() {
+      if (drawRafId !== null) return;
+      const renderFrame = () => {
+        if (remoteVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+          videoCtx.drawImage(remoteVideo, 0, 0, videoCanvas.width, videoCanvas.height);
+        }
+        drawRafId = requestAnimationFrame(renderFrame);
+      };
+      drawRafId = requestAnimationFrame(renderFrame);
+      missionLog("RENDER", "1枚目(映像層)描画ループ開始");
+    }
+
+    function stopVideoRenderLoop() {
+      if (drawRafId !== null) {
+        cancelAnimationFrame(drawRafId);
+        drawRafId = null;
+        missionLog("RENDER", "1枚目(映像層)描画ループ停止");
+      }
+    }
+
+    function sendToAction(payload) {
+      if (!inputChannel || inputChannel.readyState !== "open") {
+        return;
+      }
+      inputChannel.send(JSON.stringify(payload));
+    }
+
+    function getCanvasCoords(evt) {
+      const rect = inputCanvas.getBoundingClientRect();
+      const nx = Math.min(1, Math.max(0, (evt.clientX - rect.left) / Math.max(1, rect.width)));
+      const ny = Math.min(1, Math.max(0, (evt.clientY - rect.top) / Math.max(1, rect.height)));
+      return {
+        x: Math.round(nx * inputCanvas.width),
+        y: Math.round(ny * inputCanvas.height),
+        nx: Number(nx.toFixed(4)),
+        ny: Number(ny.toFixed(4)),
+      };
+    }
+
+    async function waitForIceGatheringComplete(peerConnection) {
+      if (peerConnection.iceGatheringState === "complete") return;
+      await new Promise((resolve) => {
+        const onStateChange = () => {
+          if (peerConnection.iceGatheringState === "complete") {
+            peerConnection.removeEventListener("icegatheringstatechange", onStateChange);
+            resolve();
+          }
+        };
+        peerConnection.addEventListener("icegatheringstatechange", onStateChange);
+      });
+    }
+
+    async function connectWebRtc() {
+      const endpoint = signalUrlInput.value.trim();
+      if (!endpoint) {
+        missionLog("WARN", "シグナリング先URLを入力してください");
+        return;
+      }
+
+      connectBtn.disabled = true;
+      disconnectBtn.disabled = false;
+      setStatus("CONNECTING", false);
+      missionLog("WEBRTC", `Offer 作成開始 -> ${endpoint}`);
+
+      pc = new RTCPeerConnection({
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+      });
+
+      pc.addTransceiver("video", { direction: "recvonly" });
+
+      inputChannel = pc.createDataChannel("input", { ordered: true });
+      inputChannel.onopen = () => {
+        missionLog("DATACHANNEL", "入力チャネル OPEN -> Action へ送信可能");
+      };
+      inputChannel.onclose = () => {
+        missionLog("DATACHANNEL", "入力チャネル CLOSE");
+      };
+      inputChannel.onmessage = (ev) => {
+        missionLog("ACTION_MSG", String(ev.data));
+      };
+
+      pc.ontrack = (event) => {
+        missionLog("TRACK", `トラック受信: ${event.track.kind}`);
+        if (event.track.kind === "video") {
+          const stream = event.streams[0] || new MediaStream([event.track]);
+          remoteVideo.srcObject = stream;
+          remoteVideo.play().catch((err) => missionLog("WARN", `video.play 失敗: ${err.message}`));
+          startVideoRenderLoop();
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        const state = pc.connectionState;
+        if (state === "connected") {
+          setStatus("CONNECTED", true);
+        } else if (state === "failed" || state === "disconnected" || state === "closed") {
+          setStatus(state.toUpperCase(), false);
+        } else {
+          setStatus(state.toUpperCase(), false);
+        }
+      };
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitForIceGatheringComplete(pc);
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sdp: pc.localDescription.sdp,
+          type: pc.localDescription.type,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`シグナリング応答エラー: HTTP ${res.status}`);
+      }
+
+      const answer = await res.json();
+      await pc.setRemoteDescription(new RTCSessionDescription(answer));
+      missionLog("WEBRTC", "RemoteDescription 設定完了");
+    }
+
+    function disconnectWebRtc() {
+      stopVideoRenderLoop();
+      if (inputChannel) {
+        inputChannel.close();
+        inputChannel = null;
+      }
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+      remoteVideo.srcObject = null;
+      connectBtn.disabled = false;
+      disconnectBtn.disabled = true;
+      const prevArmed = inputArmed;
+      inputArmed = false;
+      if (prevArmed) {
+        missionLog("INPUT", "入力層状態: ACTIVE -> STANDBY");
+      }
+      drawStandbyVideo();
+      drawInputLayerCue();
+      setStatus("DISCONNECTED", false);
+      missionLog("WEBRTC", "接続を終了しました");
+    }
+
+    inputCanvas.addEventListener("pointerdown", (evt) => {
+      inputCanvas.focus();
+      const prevArmed = inputArmed;
+      inputArmed = true;
+      if (!prevArmed) {
+        missionLog("INPUT", "入力層状態: STANDBY -> ACTIVE");
+      }
+      const coords = getCanvasCoords(evt);
+      drawInputLayerCue(coords.x, coords.y);
+      sendToAction({
+        type: "pointer_down",
+        button: evt.button,
+        pointerType: evt.pointerType,
+        ...coords,
+      });
+    });
+
+    inputCanvas.addEventListener("pointermove", (evt) => {
+      const coords = getCanvasCoords(evt);
+      if (inputArmed) {
+        drawInputLayerCue(coords.x, coords.y);
+      }
+      if (!inputArmed) return;
+      sendToAction({
+        type: "pointer_move",
+        button: evt.button,
+        pointerType: evt.pointerType,
+        ...coords,
+      });
+    });
+
+    inputCanvas.addEventListener("pointerup", (evt) => {
+      if (!inputArmed) return;
+      const coords = getCanvasCoords(evt);
+      sendToAction({
+        type: "pointer_up",
+        button: evt.button,
+        pointerType: evt.pointerType,
+        ...coords,
+      });
+    });
+
+    inputCanvas.addEventListener("keydown", (evt) => {
+      if (!inputArmed) return;
+      evt.preventDefault();
+      sendToAction({
+        type: "key",
+        state: "down",
+        code: evt.code,
+        key: evt.key,
+        repeat: evt.repeat,
+      });
+    });
+
+    inputCanvas.addEventListener("keyup", (evt) => {
+      if (!inputArmed) return;
+      evt.preventDefault();
+      sendToAction({
+        type: "key",
+        state: "up",
+        code: evt.code,
+        key: evt.key,
+      });
+    });
+
+    inputCanvas.addEventListener("blur", () => {
+      const prevArmed = inputArmed;
+      inputArmed = false;
+      if (prevArmed) {
+        missionLog("INPUT", "入力層状態: ACTIVE -> STANDBY (フォーカス解除)");
+      }
+      drawInputLayerCue();
+    });
+
+    inputCanvas.addEventListener("contextmenu", (evt) => {
+      evt.preventDefault();
+    });
+
+    connectBtn.addEventListener("click", () => {
+      connectWebRtc().catch((err) => {
+        missionLog("ERROR", err.message);
+        disconnectWebRtc();
+      });
+    });
+
+    disconnectBtn.addEventListener("click", disconnectWebRtc);
+
+    drawStandbyVideo();
+    drawInputLayerCue();
+    setStatus("DISCONNECTED", false);
+    missionLog("INIT", "2層 Canvas ビューア初期化完了（タブレット/PC・キーボード前提）");
+  </script>
+</body>
+</html>
