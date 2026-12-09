@@ -1,4 +1,4 @@
-name: Data Update Workflow
+name: Data Update 
 
 on:
   push:
@@ -37,12 +37,26 @@ jobs:
       # 4. pip によるパッケージのインストール
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip     
-             
+          python -m pip install --upgrade pip
+          
+      - name: Install Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          
+
+      - name: Run with virtual display
+        run: |
+          # xvfb-run -a -s "-screen 0 1280x720x24" python3 launch_mcje.py             
 
       - name: Nt.St！
         run: |
-         python MCJE.py
+         # python MCJE.py
+
+      - name: Start!!
+        run: |
+         # java -
+         xvfb-run -a -s "-screen 0 1280x720x24" python3 launch_mcje.py
           
 
       - name: 変更をコミットしてPush
