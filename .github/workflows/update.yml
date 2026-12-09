@@ -1,77 +1,141 @@
-name: MCJE Update 
+name: WebRTC Bridge with Tunnel
 
 on:
-  push:
-    branches: [ "main" ]
-  schedule:
-    # 毎日 0:00 (UTC) に定期実行する場合
-    - cron: '0 0 * * *'
-  workflow_dispatch: # 手動実行も可能にします
+  workflow_dispatch:
+    inputs:
+      run_minutes:
+        description: "稼働時間（分）"
+        required: false
+        default: "15"
+      display_num:
+        description: "仮想ディスプレイ番号"
+        required: false
+        default: ":99"
+
+permissions:
+  contents: read
 
 jobs:
-  build-and-push:
+  run-webrtc-bridge:
     runs-on: ubuntu-latest
-    
-    # 書き込み権限を明示的に付与します
-    permissions:
-      contents: write
-
+    timeout-minutes: 30
     steps:
-      - name: リポジトリをチェックアウト
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Java のセットアップ
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin' # Eclipse Temurin (OpenJDK)
-          java-version: '27'      # 使用したいバージョン (17, 21 など)
-
-      # 3. Python のセットアップ（pip キャッシュ有効化）
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.15'  # 使用したいバージョン
-          cache: 'pip'            # requirements.txt などの依存関係をキャッシュ
-
-      # 4. pip によるパッケージのインストール
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          
-      - name: Install Xvfb
+      - name: Install system packages (Xvfb and build tools)
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb
-          pip install aiohttp aiortc av numpy
-          
+          sudo apt-get install -y --no-install-recommends \
+            xvfb \
+            curl \
+            ca-certificates \
+            build-essential \
+            pkg-config \
+            libavformat-dev \
+            libavcodec-dev \
+            libavdevice-dev \
+            libavutil-dev \
+            libswscale-dev \
+            libopus-dev \
+            libvpx-dev \
+            libsrtp2-dev
 
-      - name: Run with virtual display
+      - name: Install cloudflared
         run: |
-          # xvfb-run -a -s "-screen 0 1280x720x24" python3 launch_mcje.py             
+          curl -fsSL -o /usr/local/bin/cloudflared \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /usr/local/bin/cloudflared
+          cloudflared --version
 
-      - name: Nt.St！
+      - name: Install Python WebRTC dependencies
         run: |
-         # python MCJE.py
+          python3 -m pip install --upgrade pip
+          pip install --break-system-packages aiohttp aiortc av numpy
 
-      - name: Start!!
+      - name: Start Xvfb, webrtc_bridge.py, and Cloudflare Quick Tunnel
         run: |
-         # java -
-         xvfb-run -a -s "-screen 0 1280x720x24" python3 MCJE.py # --dry-run
-          
+          set -euo pipefail
 
-      - name: 変更をコミットしてPush
-        run: |
-          # Gitのユーザー設定（Action用）
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          
-          # 変更があるか確認
-          if [ -n "$(git status --porcelain)" ]; then
-            git add .
-            git commit -m "chore: データを自動更新 [skip ci]"
-            git push
-            echo "missionLog: 値が変更されたため、GitHubへPushを完了しました！ ✅"
-          else
-            echo "missionLog: 変更がなかったため、Pushをスキップします。 😴"
+          DISP="${{ inputs.display_num }}"
+          RUN_SEC=$(( ${{ inputs.run_minutes }} * 60 ))
+          BRIDGE_LOG="/tmp/webrtc_bridge.log"
+          TUNNEL_LOG="/tmp/cloudflared.log"
+
+          cleanup() {
+            echo "[CLEANUP] バックグラウンドプロセス停止中..."
+            kill "${TUNNEL_PID:-}" "${BRIDGE_PID:-}" "${XVFB_PID:-}" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          echo "[XVFB] 起動開始: DISPLAY=${DISP}"
+          Xvfb "${DISP}" -screen 0 1280x720x24 &
+          XVFB_PID=$!
+          sleep 2
+
+          echo "[BRIDGE] webrtc_bridge.py 起動開始 (127.0.0.1:8080)"
+          DISPLAY="${DISP}" python3 webrtc_bridge.py --host 127.0.0.1 --port 8080 --display "${DISP}" > "${BRIDGE_LOG}" 2>&1 &
+          BRIDGE_PID=$!
+
+          for _ in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1; then
+              echo "[BRIDGE] /health 疎通OK"
+              break
+            fi
+            sleep 0.5
+          done
+
+          echo "[TUNNEL] Cloudflare Quick Tunnel 起動開始..."
+          cloudflared tunnel --url http://127.0.0.1:8080 --no-autoupdate > "${TUNNEL_LOG}" 2>&1 &
+          TUNNEL_PID=$!
+
+          TUNNEL_URL=""
+          for _ in $(seq 1 30); do
+            TUNNEL_URL=$(grep -Eo 'https://[-a-zA-Z0-9]+\.trycloudflare\.com' "${TUNNEL_LOG}" | head -n 1 || true)
+            if [ -n "${TUNNEL_URL}" ]; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [ -z "${TUNNEL_URL}" ]; then
+            echo "[ERROR] trycloudflare URL を取得できませんでした。トンネルログを表示します:"
+            cat "${TUNNEL_LOG}" || true
+            exit 1
           fi
+
+          echo "============================================================"
+          echo "[SIGNAL_ENDPOINT] GitHub Pages に入力するURL:"
+          echo "  ${TUNNEL_URL}/offer"
+          echo "[HEALTH_URL] ${TUNNEL_URL}/health"
+          echo "============================================================"
+
+          START_TS=$(date +%s)
+          LAST_HEARTBEAT=0
+          while true; do
+            NOW_TS=$(date +%s)
+            ELAPSED=$((NOW_TS - START_TS))
+            if [ "${ELAPSED}" -ge "${RUN_SEC}" ]; then
+              echo "[TIMER] 指定稼働時間 (${RUN_SEC}s) に到達したため終了します"
+              break
+            fi
+
+            if ! kill -0 "${BRIDGE_PID}" 2>/dev/null; then
+              echo "[ERROR] webrtc_bridge.py が停止しました。ログ:"
+              cat "${BRIDGE_LOG}" || true
+              exit 1
+            fi
+
+            if ! kill -0 "${TUNNEL_PID}" 2>/dev/null; then
+              echo "[ERROR] cloudflared が停止しました。ログ:"
+              cat "${TUNNEL_LOG}" || true
+              exit 1
+            fi
+
+            if [ $((NOW_TS - LAST_HEARTBEAT)) -ge 30 ]; then
+              LAST_HEARTBEAT="${NOW_TS}"
+              echo "[HEARTBEAT] 稼働中 (${ELAPSED}/${RUN_SEC}s) / Endpoint=${TUNNEL_URL}/offer"
+            fi
+
+            sleep 2
+          done
