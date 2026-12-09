@@ -1,0 +1,76 @@
+---- Minecraft Crash Report ----
+// This doesn't make any sense!
+
+Time: 2026-12-09 01:04:36
+Description: Argument parsing
+
+java.lang.IllegalArgumentException: Only one quick play option can be specified
+	at net.minecraft.client.main.Main.getQuickPlayVariant(Main.java:328)
+	at net.minecraft.client.main.Main.main(Main.java:235)
+
+
+A detailed walkthrough of the error, its code path and all known details is as follows:
+---------------------------------------------------------------------------------------
+
+-- Head --
+Thread: main
+Stacktrace:
+	at net.minecraft.client.main.Main.getQuickPlayVariant(Main.java:328)
+
+-- Initialization --
+Details:
+	Modules: 
+Stacktrace:
+	at net.minecraft.client.main.Main.main(Main.java:235)
+
+-- System Details --
+Details:
+	Minecraft Version: 26.4
+	Minecraft Version ID: 26.4
+	Operating System: Linux (amd64) version 7.0.0-1020-azure
+	Java Version: 27.0.1.1, Eclipse Adoptium
+	Java VM Version: OpenJDK 64-Bit Server VM (mixed mode, sharing), Eclipse Adoptium
+	Memory: 1127728640 bytes (1075 MiB) / 1396703232 bytes (1332 MiB) up to 4190109696 bytes (3996 MiB)
+	Memory (heap): init: 008MiB, used: 254MiB, committed: 1332MiB, max: 3996MiB
+	Memory (non-heap): init: 007MiB, used: 116MiB, committed: 119MiB, max: 000MiB
+	CPUs: 4
+	Processor Vendor: AuthenticAMD
+	Processor Name: AMD EPYC 9V74 80-Core Processor
+	Identifier: AuthenticAMD Family 25 Model 17 Stepping 1
+	Microarchitecture: Zen 3
+	Frequency (GHz): -0.00
+	Number of physical packages: 1
+	Number of physical CPUs: 2
+	Number of logical CPUs: 4
+	Virtual memory max (MiB): 11063.52
+	Virtual memory used (MiB): 2326.46
+	Swap memory total (MiB): 3072.00
+	Swap memory used (MiB): 0.00
+	Space in storage for jna.tmpdir (MiB): available: 86422.70, total: 147813.48
+	Space in storage for org.lwjgl.system.SharedLibraryExtractPath (MiB): available: 86422.70, total: 147813.48
+	Space in storage for io.netty.native.workdir (MiB): available: 86422.70, total: 147813.48
+	Space in storage for java.io.tmpdir (MiB): available: 86422.70, total: 147813.48
+	Space in storage for workdir (MiB): available: 86422.70, total: 147813.48
+	Operating System Version: GNU/Linux Ubuntu 26.04.1 LTS (Resolute Raccoon) build 7.0.0-1020-azure
+	Process Elevated: false
+	Process Loads: Uptime: 7s, user: 18s (249.79%), kernel: 1s (11.15%), total: 19s (260.94%)
+	Process Virtual Size (MiB): 7312.51
+	Process Resident Size (MiB): 1226.47
+	Process Resident Private Size (MiB): 1191.64
+	JVM Flags: 4 total; -Xss1M -XX:+UnlockDiagnosticVMOptions -XX:-UseBASE64Intrinsics -XX:StackShadowPages=32
+	Debug Flags: 0 total; 
+	Launched Version: 26.4
+	Launcher name: GeminiProgrammingCorpsCLI
+	Backend library: LWJGL version 3.4.3+4
+	Window size: <not initialized>
+	Surface Info: <no surface>
+	SDL Platform: Linux
+	Graphics Device: <none>
+	GL debug messages: <no renderer available>
+	Is Modded: Probably not. Client jar signature and brand is untouched
+	Universe: 404
+	Type: Client
+	Locale: en
+	System encoding: UTF-8
+	File encoding: UTF-8
+	CPU: 4x AMD EPYC 9V74 80-Core Processor
