@@ -1,0 +1,81 @@
+---- Minecraft Crash Report ----
+// Ooh. Shiny.
+
+Time: 2026-12-09 00:33:02
+Description: Argument parsing
+
+java.lang.IllegalArgumentException: Only one quick play option can be specified
+	at net.minecraft.client.main.Main.getQuickPlayVariant(Main.java:328)
+	at net.minecraft.client.main.Main.main(Main.java:235)
+
+
+A detailed walkthrough of the error, its code path and all known details is as follows:
+---------------------------------------------------------------------------------------
+
+-- Head --
+Thread: main
+Stacktrace:
+	at net.minecraft.client.main.Main.getQuickPlayVariant(Main.java:328)
+
+-- Initialization --
+Details:
+	Modules: 
+Stacktrace:
+	at net.minecraft.client.main.Main.main(Main.java:235)
+
+-- System Details --
+Details:
+	Minecraft Version: 26.4
+	Minecraft Version ID: 26.4
+	Operating System: Linux (amd64) version 7.0.0-1018-aws
+	Java Version: 27.0.1.1, Eclipse Adoptium
+	Java VM Version: OpenJDK 64-Bit Server VM (mixed mode, sharing), Eclipse Adoptium
+	Memory: 1098402424 bytes (1047 MiB) / 1358954496 bytes (1296 MiB) up to 4116709376 bytes (3926 MiB)
+	Memory (heap): init: 008MiB, used: 246MiB, committed: 1296MiB, max: 3926MiB
+	Memory (non-heap): init: 007MiB, used: 116MiB, committed: 118MiB, max: 000MiB
+	CPUs: 4
+	Processor Vendor: GenuineIntel
+	Processor Name: Intel(R) Xeon(R) 6975P-C
+	Identifier: Intel64 Family 6 Model 173 Stepping 1
+	Microarchitecture: unknown
+	Frequency (GHz): -0.00
+	Number of physical packages: 1
+	Number of physical CPUs: 2
+	Number of logical CPUs: 4
+	Graphics card #0 name: Device
+	Graphics card #0 vendor: Amazon.com, Inc. (0x1d0f)
+	Graphics card #0 VRAM (MiB): 4.00
+	Graphics card #0 deviceId: 0x1111
+	Graphics card #0 versionInfo: unknown
+	Virtual memory max (MiB): 10922.35
+	Virtual memory used (MiB): 2333.67
+	Swap memory total (MiB): 3072.00
+	Swap memory used (MiB): 0.00
+	Space in storage for jna.tmpdir (MiB): available: 90326.34, total: 147813.48
+	Space in storage for org.lwjgl.system.SharedLibraryExtractPath (MiB): available: 90326.34, total: 147813.48
+	Space in storage for io.netty.native.workdir (MiB): available: 90326.34, total: 147813.48
+	Space in storage for java.io.tmpdir (MiB): available: 90326.34, total: 147813.48
+	Space in storage for workdir (MiB): available: 90326.34, total: 147813.48
+	Operating System Version: GNU/Linux Ubuntu 26.04.1 LTS (Resolute Raccoon) build 7.0.0-1018-aws
+	Process Elevated: false
+	Process Loads: Uptime: 6s, user: 15s (239.34%), kernel: 1s (9.13%), total: 16s (248.47%)
+	Process Virtual Size (MiB): 7241.00
+	Process Resident Size (MiB): 1360.21
+	Process Resident Private Size (MiB): 1325.20
+	JVM Flags: 4 total; -Xss1M -XX:+UnlockDiagnosticVMOptions -XX:-UseBASE64Intrinsics -XX:StackShadowPages=32
+	Debug Flags: 0 total; 
+	Launched Version: 26.4
+	Launcher name: GeminiProgrammingCorpsCLI
+	Backend library: LWJGL version 3.4.3+4
+	Window size: <not initialized>
+	Surface Info: <no surface>
+	SDL Platform: Linux
+	Graphics Device: <none>
+	GL debug messages: <no renderer available>
+	Is Modded: Probably not. Client jar signature and brand is untouched
+	Universe: 404
+	Type: Client
+	Locale: en
+	System encoding: UTF-8
+	File encoding: UTF-8
+	CPU: 4x Intel(R) Xeon(R) 6975P-C
