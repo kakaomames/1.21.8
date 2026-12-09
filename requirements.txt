@@ -1,1 +1,5 @@
 flask
+aiohttp
+aiortc
+av
+numpy
