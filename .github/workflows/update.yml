@@ -43,6 +43,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb
+          pip install aiohttp aiortc av numpy
           
 
       - name: Run with virtual display
